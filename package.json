@@ -1,0 +1,493 @@
+{
+  "name": "@agnes/channel-wecom",
+  "version": "0.1.0",
+  "description": "Enterprise WeChat Smart Bot long connection with verified private chat binding.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=24.10",
+    "agh": ">=0.1.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/yuzigewmy/agh-plugin-wecom.git"
+  },
+  "homepage": "https://github.com/yuzigewmy/agh-plugin-wecom#readme",
+  "bugs": {
+    "url": "https://github.com/yuzigewmy/agh-plugin-wecom/issues"
+  },
+  "exports": "./dist/index.mjs",
+  "files": [
+    "dist",
+    "assets",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE",
+    "NOTICE",
+    "PROVENANCE.md"
+  ],
+  "scripts": {
+    "prepareSdk": "node prepare.mjs",
+    "build": "node build.mjs",
+    "typecheck": "tsc -p tsconfig.local.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "26.4.1",
+    "@wecom/aibot-node-sdk": "1.0.7",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.13",
+    "typescript": "7.0.2",
+    "vitest": "5.0.3"
+  },
+  "agnes": {
+    "hostProvidedExternals": {
+      "@agnes/plugin-runtime/channel-contract": "0.0.0",
+      "@agnes/protocol": "0.0.0"
+    },
+    "plugins": [
+      {
+        "id": "ext:agnes.channel-wecom",
+        "export": "main",
+        "apiRange": "^5.26.0",
+        "runtime": "in-process",
+        "default": true,
+        "inject": [
+          "profileRuntime",
+          "services",
+          "providers"
+        ],
+        "configSchema": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "instances"
+          ],
+          "properties": {
+            "instances": {
+              "type": "array",
+              "maxItems": 32,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "id",
+                  "credentialRefs",
+                  "allowFrom",
+                  "requireMention"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 128
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "shared",
+                      "dedicated"
+                    ]
+                  },
+                  "allowedWorkspaces": {
+                    "type": "array",
+                    "maxItems": 64,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 4096
+                    }
+                  },
+                  "unboundPolicy": {
+                    "type": "string",
+                    "enum": [
+                      "guide",
+                      "auto-create",
+                      "silent"
+                    ]
+                  },
+                  "workspace": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  },
+                  "agent": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512,
+                    "pattern": "^[a-zA-Z0-9@_./#-]+$"
+                  },
+                  "credentialRefs": {
+                    "type": "object",
+                    "maxProperties": 32,
+                    "additionalProperties": {
+                      "type": "string",
+                      "pattern": "^secret://[a-z0-9-]+/[a-z0-9._-]+$",
+                      "maxLength": 256
+                    }
+                  },
+                  "allowFrom": {
+                    "type": "array",
+                    "maxItems": 1024,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 256
+                    }
+                  },
+                  "requireMention": {
+                    "type": "boolean"
+                  },
+                  "config": {
+                    "type": "object",
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          }
+        },
+        "config": {
+          "instances": []
+        },
+        "configReload": "live",
+        "metadata": {
+          "displayName": "WeCom channel",
+          "summary": "Enterprise WeChat Smart Bot long connection with verified private chat binding.",
+          "locales": {
+            "zh-CN": {
+              "displayName": "企业微信渠道",
+              "summary": "通过企业微信智能机器人长连接绑定已验证私聊。",
+              "description": "通过企业微信智能机器人长连接验证私聊身份，并绑定到 AGH 专属会话。"
+            }
+          },
+          "description": "Connect an Enterprise WeChat Smart Bot to its AGH conversation using an authenticated long connection and a verified private chat."
+        },
+        "capabilities": {
+          "network": [
+            "work.weixin.qq.com",
+            "openws.work.weixin.qq.com",
+            "*.work.weixin.qq.com",
+            "*.weixin.qq.com",
+            "*.qpic.cn",
+            "*.qlogo.cn"
+          ],
+          "secrets": [
+            "secret://wecom/*"
+          ],
+          "store": true,
+          "managedServices": [
+            {
+              "id": "channel",
+              "scope": "profile",
+              "artifact": {
+                "kind": "in-process"
+              },
+              "listeners": [],
+              "healthPath": "/health",
+              "startupTimeoutMs": 30000,
+              "shutdownTimeoutMs": 5000,
+              "apiVersion": "1.0.0",
+              "requires": []
+            }
+          ],
+          "services": [
+            {
+              "name": "channel.status",
+              "scope": "profile",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 65536,
+              "kind": "query"
+            },
+            {
+              "name": "channel.configuration",
+              "scope": "profile",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 65536,
+              "kind": "query"
+            },
+            {
+              "name": "channel.check",
+              "scope": "profile",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 65536,
+              "kind": "query"
+            },
+            {
+              "name": "channel.retry",
+              "scope": "profile",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 65536,
+              "kind": "effect",
+              "effectPolicy": {
+                "isDestructive": true,
+                "isOpenWorld": true,
+                "replay": "never",
+                "requiresApproval": "always",
+                "approvalScopes": []
+              }
+            },
+            {
+              "name": "channel.reconcile",
+              "scope": "profile",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 65536,
+              "kind": "effect",
+              "effectPolicy": {
+                "isDestructive": true,
+                "isOpenWorld": true,
+                "replay": "never",
+                "requiresApproval": "always",
+                "approvalScopes": []
+              }
+            },
+            {
+              "name": "channel.configure",
+              "scope": "profile",
+              "inputSchema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "instances"
+                ],
+                "properties": {
+                  "instances": {
+                    "type": "array",
+                    "maxItems": 32,
+                    "items": {
+                      "type": "object",
+                      "additionalProperties": false,
+                      "required": [
+                        "id",
+                        "credentialRefs",
+                        "allowFrom",
+                        "requireMention"
+                      ],
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[a-z][a-z0-9-]{0,47}$"
+                        },
+                        "label": {
+                          "type": "string",
+                          "maxLength": 128
+                        },
+                        "mode": {
+                          "type": "string",
+                          "enum": [
+                            "shared",
+                            "dedicated"
+                          ]
+                        },
+                        "allowedWorkspaces": {
+                          "type": "array",
+                          "maxItems": 64,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 4096
+                          }
+                        },
+                        "unboundPolicy": {
+                          "type": "string",
+                          "enum": [
+                            "guide",
+                            "auto-create",
+                            "silent"
+                          ]
+                        },
+                        "workspace": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 4096
+                        },
+                        "agent": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 512,
+                          "pattern": "^[a-zA-Z0-9@_./#-]+$"
+                        },
+                        "credentialRefs": {
+                          "type": "object",
+                          "maxProperties": 32,
+                          "additionalProperties": {
+                            "type": "string",
+                            "pattern": "^secret://[a-z0-9-]+/[a-z0-9._-]+$",
+                            "maxLength": 256
+                          }
+                        },
+                        "allowFrom": {
+                          "type": "array",
+                          "maxItems": 1024,
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 256
+                          }
+                        },
+                        "requireMention": {
+                          "type": "boolean"
+                        },
+                        "config": {
+                          "type": "object",
+                          "additionalProperties": true
+                        }
+                      }
+                    }
+                  }
+                }
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 65536,
+              "kind": "effect",
+              "effectPolicy": {
+                "isDestructive": true,
+                "isOpenWorld": true,
+                "replay": "never",
+                "requiresApproval": "always",
+                "approvalScopes": []
+              }
+            },
+            {
+              "name": "channel.session",
+              "scope": "session",
+              "inputSchema": {
+                "type": "object",
+                "properties": {},
+                "additionalProperties": false
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 524288,
+              "kind": "query"
+            },
+            {
+              "name": "channel.bind",
+              "scope": "session",
+              "inputSchema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "maxLength": 48
+                  },
+                  "targetId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "instanceId",
+                  "targetId",
+                  "expectedVersion"
+                ]
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 524288,
+              "kind": "effect",
+              "effectPolicy": {
+                "isDestructive": true,
+                "isOpenWorld": true,
+                "replay": "idempotent",
+                "requiresApproval": "never",
+                "approvalScopes": []
+              }
+            },
+            {
+              "name": "channel.unbind",
+              "scope": "session",
+              "inputSchema": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "instanceId": {
+                    "type": "string",
+                    "maxLength": 48
+                  },
+                  "targetId": {
+                    "type": "string",
+                    "pattern": "^[a-f0-9]{32}$"
+                  },
+                  "expectedVersion": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                },
+                "required": [
+                  "instanceId",
+                  "expectedVersion"
+                ]
+              },
+              "outputSchema": {},
+              "timeoutMs": 30000,
+              "maxResultBytes": 524288,
+              "kind": "effect",
+              "effectPolicy": {
+                "isDestructive": true,
+                "isOpenWorld": true,
+                "replay": "idempotent",
+                "requiresApproval": "never",
+                "approvalScopes": []
+              }
+            }
+          ]
+        }
+      }
+    ],
+    "provides": [
+      "channel"
+    ],
+    "metadata": {
+      "displayName": "WeCom channel",
+      "summary": "Enterprise WeChat Smart Bot long connection with verified private chat binding.",
+      "locales": {
+        "zh-CN": {
+          "displayName": "企业微信渠道",
+          "summary": "通过企业微信智能机器人长连接绑定已验证私聊。",
+          "description": "通过企业微信智能机器人长连接验证私聊身份，并绑定到 AGH 专属会话。"
+        }
+      },
+      "description": "Connect an Enterprise WeChat Smart Bot to its AGH conversation using an authenticated long connection and a verified private chat."
+    }
+  }
+}

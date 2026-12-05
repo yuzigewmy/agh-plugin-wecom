@@ -1,0 +1,35 @@
+{
+	"id": "wecom",
+	"displayName": "企业微信",
+	"displayNames": { "en": "WeCom", "zh-CN": "企业微信" },
+	"version": "0.1.0",
+	"connection": { "modes": ["websocket"], "default": "websocket" },
+	"capabilities": {
+		"edit": false,
+		"card": false,
+		"thread": false,
+		"attachment": true,
+		"reactions": false,
+		"typing": false,
+		"voice": true
+	},
+	"auth": {
+		"modes": ["qr"],
+		"default": "qr",
+		"sessionBinding": true,
+		"credentialKeys": ["botId", "secret", "ownerUserId"]
+	},
+	"credentials": {
+		"required": ["botId", "secret", "ownerUserId"],
+		"optional": [],
+		"exposes": []
+	},
+	"limits": {
+		"textChars": 3500,
+		"cardBytes": 8192,
+		"editWindowMs": 0,
+		"maxAttachmentBytes": 20971520,
+		"rate": { "perChatPerMin": 20, "perAccountPerSec": 5 }
+	},
+	"events": { "supported": ["message"] }
+}
