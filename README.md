@@ -11,21 +11,18 @@ the AGH channel bridge and Extension API `^5.26.0`.
 Install a built package through the AGH package review:
 
 ```sh
-agh plugins add ./agnes-channel-wecom-0.1.0.tgz
+agh plugins add ./agnes-channel-wecom-0.1.1.tgz
 ```
 
 In AGH, open **Channels → WeCom → Bind bot**, approve the operation, and scan the
 QR code in Enterprise WeChat. Your account must be allowed to create or authorize
-the Smart Bot. Open the authorized bot's private chat and copy the complete
-binding message from AGH, including `绑定` and the 10-character code. Keep this
-message private. The QR result
-authorizes the bot but does not identify the scanner's chat account, so this step
-proves which DM belongs to the person who can see the approved attempt. AGH sets
-up the dedicated conversation. Use **Enter conversation** on the connection to
-open it.
+the Smart Bot. Once the bot connects, use the account that scanned the QR code
+to send an ordinary text message in the bot's private chat. AGH binds the
+sender of the first valid private text and uses the message as the first input
+to a new conversation. Use **Enter conversation** on the connection to open it.
 
-The bot only accepts messages from that verified account. The marked one-time message is
-consumed by setup. After binding, send normal private messages, attachments, or
+The bot only accepts messages from the bound account. After binding, send
+private messages, attachments, or
 `/help`, `/status`, `/cancel` and `/preset`. AGH keeps the binding on its
 dedicated conversation when you send `/new`. AGH handles approvals in
 the conversation. Reauthorization requires the same bot and private chat owner

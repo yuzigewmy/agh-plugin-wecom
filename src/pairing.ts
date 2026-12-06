@@ -6,7 +6,6 @@ import type {
 import {
 	accountIdFor,
 	botCredentials,
-	makePairingText,
 	type BotCredentials,
 } from "./identity.js";
 import { WeComBotActiveError, WeComGateway, type Gateway } from "./gateway.js";
@@ -124,7 +123,6 @@ export async function startWeComAuth(
 	let errors = 0;
 	let gateway: Gateway | undefined;
 	let socketWork: Promise<void> | undefined;
-	let ownerChallenge: string | undefined;
 	const stopSocket = () => {
 		gateway?.stop();
 		gateway = undefined;
@@ -135,13 +133,6 @@ export async function startWeComAuth(
 		current = { state: "scanned", hint: "扫码成功，正在连接企业微信机器人…" };
 		const socket = createGateway();
 		gateway = socket;
-		const resume = () => {
-			ownerChallenge ??= makePairingText();
-			current = {
-				state: "scanned",
-				hint: `打开刚授权的企业微信机器人私聊，发送完整的绑定消息：${ownerChallenge}`,
-			};
-		};
 		socketWork = socket
 			.start(
 				bot,
@@ -155,20 +146,20 @@ export async function startWeComAuth(
 					)
 						return;
 					const incoming = directEnvelope(body, bot.botId);
-					if (
-						!incoming ||
-						incoming.type !== "text" ||
-						incoming.text.trim().toUpperCase() !== ownerChallenge
-					)
-						return;
+					if (incoming?.type !== "text") return;
 					current = {
 						state: "completed",
 						credentials: { ...bot, ownerUserId: incoming.sender },
 						accountMeta: {
 							accountId: accountIdFor(bot.botId, incoming.sender),
 						},
+						firstMessage: {
+							messageId: incoming.id,
+							chatId: incoming.sender,
+							userId: incoming.sender,
+							content: [{ type: "text", text: incoming.text.trim() }],
+						},
 					};
-					ownerChallenge = undefined;
 					stopSocket();
 				},
 				(state) => {
@@ -178,7 +169,11 @@ export async function startWeComAuth(
 						current.state !== "scanned"
 					)
 						return;
-					if (state === "connected") resume();
+					if (state === "connected")
+						current = {
+							state: "scanned",
+							hint: "请向刚授权的企业微信机器人发送一条普通私聊消息，完成绑定。",
+						};
 					if (state === "auth-expired" || state === "disconnected") {
 						current = failed(
 							"wecom-socket",

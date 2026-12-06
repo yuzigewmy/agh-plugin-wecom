@@ -93,7 +93,7 @@ function qrFixture() {
 }
 
 describe("WeCom QR binding", () => {
-	it("requires the one-time proof in a single chat of the QR-authorized bot and publishes a stable owner account", async () => {
+	it("binds on the first ordinary private text to the QR-authorized bot", async () => {
 		const f = qrFixture();
 		const flow = await f.start();
 		expect(await flow.next(f.abort.signal)).toMatchObject({
@@ -101,31 +101,37 @@ describe("WeCom QR binding", () => {
 			qrPayload: expect.stringContaining("work.weixin.qq.com/"),
 		});
 		const scanned = await flow.next(f.abort.signal);
-		expect(scanned).toMatchObject({
+		expect(scanned).toEqual({
 			state: "scanned",
-			hint: expect.stringMatching(/绑定 [0-9A-HJKMNP-TV-Z]{10}$/),
+			hint: "请向刚授权的企业微信机器人发送一条普通私聊消息，完成绑定。",
 		});
-		if (scanned.state !== "scanned")
-			throw new Error("Expected owner challenge");
-		const proof = scanned.hint?.match(/绑定 [0-9A-HJKMNP-TV-Z]{10}$/)?.[0];
-		if (!proof) throw new Error("Missing owner challenge");
-		f.emit(text("ordinary private message", "someone-else"));
-		f.emit(text(proof, owner, { aibotid: "unrelated-bot" }));
-		f.emit(text(proof, owner, { chattype: "group" }));
-		f.emit(text(proof, owner, { chatid: "somebody-else" }));
-		const code = proof.slice(-10);
-		f.emit(text(code));
-		f.emit(text("绑定 " + code.slice(1) + code[0], owner));
+		const first = "帮我整理今天的工作计划";
+		f.emit(text(first, owner, { aibotid: "unrelated-bot" }));
+		f.emit(text(first, owner, { chattype: "group" }));
+		f.emit(text(first, owner, { chatid: "somebody-else" }));
+		f.emit(text("   "));
+		f.emit(
+			text("", owner, {
+				msgtype: "image",
+				image: { url: "https://p.qpic.cn/blob" },
+			}),
+		);
 		expect(await flow.next(f.abort.signal)).toEqual(scanned);
 
-		f.emit(text(proof.toLowerCase()));
+		f.emit(text(first));
 		const done = await flow.next(f.abort.signal);
 		expect(done).toEqual({
 			state: "completed",
 			credentials: { ...bot, ownerUserId: owner },
 			accountMeta: { accountId },
+			firstMessage: {
+				messageId: "native-message-id",
+				chatId: owner,
+				userId: owner,
+				content: [{ type: "text", text: first }],
+			},
 		});
-		expect(JSON.stringify(done)).not.toContain(proof);
+		expect(f.gateway.stop).toHaveBeenCalledOnce();
 		expect(
 			wecomProvider.credentialAccountKey?.({
 				...bot,
@@ -133,23 +139,20 @@ describe("WeCom QR binding", () => {
 			}),
 		).toBe(bot.botId);
 		expect(accountIdFor(bot.botId, "another-user")).not.toBe(accountId);
-		f.emit(text(proof, "other-user"));
+		f.emit(text("too late", "other-user"));
 		expect(await flow.next(f.abort.signal)).toEqual(done);
 	});
 
-	it("expires on the original deadline and ignores later proof and callbacks after cancellation", async () => {
+	it("expires on the original deadline and ignores later messages after cancellation", async () => {
 		const f = qrFixture();
 		const flow = await f.start();
 		await flow.next(f.abort.signal);
-		const scanned = await flow.next(f.abort.signal);
-		if (scanned.state !== "scanned") throw new Error("Expected scanned step");
-		const proof =
-			scanned.hint?.match(/绑定 [0-9A-HJKMNP-TV-Z]{10}$/)?.[0] ?? "";
+		await flow.next(f.abort.signal);
 		f.advance(300_000);
-		f.emit(text(proof));
+		f.emit(text("too late"));
 		expect(await flow.next(f.abort.signal)).toMatchObject({ state: "expired" });
 		await flow.cancel?.();
-		f.emit(text(proof));
+		f.emit(text("cancelled"));
 		await expect(flow.next(f.abort.signal)).rejects.toThrow();
 	});
 
@@ -193,7 +196,7 @@ describe("WeCom managed adapter", () => {
 		return { ...socket, adapter, events };
 	}
 
-	it("lists exactly the verified owner, filters handshakes and routes text, commands and media through one DM", async () => {
+	it("lists exactly the bound owner and routes text, commands and media through one DM", async () => {
 		const f = await connected();
 		expect(f.adapter.capabilities().read).toEqual({ chats: true });
 		expect((await f.adapter.listChats()).chats).toEqual([
@@ -201,8 +204,7 @@ describe("WeCom managed adapter", () => {
 		]);
 		f.emit(text("unrelated", "somebody-else"));
 		f.emit(text("foreign", owner, { aibotid: "different-bot" }));
-		f.emit(text("绑定 2qRt9ABCDE", owner, { msgid: "future-proof" }));
-		f.emit(text("2QRT9ABCDE", owner, { msgid: "ordinary-id" }));
+		f.emit(text("绑定 2qRt9ABCDE", owner, { msgid: "ordinary-id" }));
 		f.emit(text("/status", owner, { msgid: "status-command" }));
 		f.emit(
 			text("", owner, {
@@ -218,7 +220,7 @@ describe("WeCom managed adapter", () => {
 		const context = { tenant: "profile", agent: "main" };
 		expect(f.adapter.toSession(ordinary, context)).toMatchObject({
 			messageId: "ordinary-id",
-			content: [{ type: "text", text: "2QRT9ABCDE" }],
+			content: [{ type: "text", text: "绑定 2qRt9ABCDE" }],
 			kind: "message",
 		});
 		const intent = f.adapter.toSession(command, context);

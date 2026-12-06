@@ -12,7 +12,6 @@ import {
 import { WeComGateway, type Gateway } from "./gateway.js";
 import {
 	accountIdFor,
-	isPairingText,
 	scopedCredentials,
 	type ScopedCredentials,
 } from "./identity.js";
@@ -78,12 +77,7 @@ export class WeComAdapter implements ChannelAdapter {
 					)
 						return;
 					const incoming = directEnvelope(raw, bot.botId);
-					if (
-						!incoming ||
-						incoming.sender !== bot.ownerUserId ||
-						isPairingText(incoming.text)
-					)
-						return;
+					if (!incoming || incoming.sender !== bot.ownerUserId) return;
 					if (connection.queued >= 64) {
 						options.log.warn("WeCom message queue is full");
 						return;
@@ -203,8 +197,7 @@ export class WeComAdapter implements ChannelAdapter {
 			event.accountId !== connection.accountId ||
 			event.chat.type !== "dm" ||
 			event.chat.id !== connection.bot.ownerUserId ||
-			event.sender.userId !== connection.bot.ownerUserId ||
-			isPairingText(event.text)
+			event.sender.userId !== connection.bot.ownerUserId
 		)
 			return null;
 		const content = messageContent(event.text, event.attachments);
