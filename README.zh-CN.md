@@ -8,7 +8,7 @@ AGH 渠道桥和 Extension API `^5.26.0`。
 ## 安装和绑定
 
 ```sh
-agh plugins add ./agnes-channel-wecom-0.1.1.tgz
+agh plugins add ./yuzigewmy-channel-wecom-0.1.2.tgz
 ```
 
 在 AGH 的**渠道 → 企业微信 → 绑定机器人**中批准操作，用企业微信扫描二维码。扫码账号

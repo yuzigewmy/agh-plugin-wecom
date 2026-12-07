@@ -1,6 +1,6 @@
 {
-  "name": "@agnes/channel-wecom",
-  "version": "0.1.1",
+  "name": "@yuzigewmy/channel-wecom",
+  "version": "0.1.2",
   "description": "Enterprise WeChat Smart Bot long connection with verified private chat binding.",
   "type": "module",
   "license": "Apache-2.0",
@@ -475,7 +475,7 @@
       }
     ],
     "provides": [
-      "channel"
+      "service"
     ],
     "metadata": {
       "displayName": "WeCom channel",

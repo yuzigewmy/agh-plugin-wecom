@@ -2,7 +2,7 @@
 	"id": "wecom",
 	"displayName": "企业微信",
 	"displayNames": { "en": "WeCom", "zh-CN": "企业微信" },
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"connection": { "modes": ["websocket"], "default": "websocket" },
 	"capabilities": {
 		"edit": false,

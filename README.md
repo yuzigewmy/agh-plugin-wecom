@@ -11,7 +11,7 @@ the AGH channel bridge and Extension API `^5.26.0`.
 Install a built package through the AGH package review:
 
 ```sh
-agh plugins add ./agnes-channel-wecom-0.1.1.tgz
+agh plugins add ./yuzigewmy-channel-wecom-0.1.2.tgz
 ```
 
 In AGH, open **Channels → WeCom → Bind bot**, approve the operation, and scan the
